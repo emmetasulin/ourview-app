@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ourview.io — Your team</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0a0a;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+        --purple:#6C63FF;--purple2:#8B85FF;--purple-light:#a78bfa;--white:#fff;--gray:#888;--green:#4ade80;--red:#f87171}
+  body{background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+       min-height:100vh;padding:40px 20px}
+  .wrap{max-width:620px;margin:0 auto}
+  .logo{font-size:20px;font-weight:800;margin-bottom:30px}
+  .logo span{color:var(--purple)}
+  h1{font-size:26px;font-weight:800;letter-spacing:-0.5px;margin-bottom:6px}
+  .lead{color:var(--gray);font-size:15px;margin-bottom:28px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input,select{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;
+        padding:12px 14px;color:#fff;font-size:14.5px;outline:none}
+  input{flex:1;min-width:200px}
+  input:focus,select:focus{border-color:rgba(108,99,255,0.5)}
+  select option{background:#15151f}
+  .btn{background:linear-gradient(135deg,#6C63FF,#8B85FF);color:#fff;border:none;padding:12px 20px;
+       border-radius:100px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn:hover{opacity:.9}
+  .member{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--border)}
+  .member:last-child{border-bottom:none}
+  .av{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6C63FF,#8B85FF);
+      display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+  .m-email{font-size:14px;font-weight:600}
+  .m-sub{font-size:12px;color:var(--gray);margin-top:2px}
+  .pill{margin-left:auto;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:capitalize}
+  .pill.owner{background:rgba(108,99,255,0.15);color:var(--purple-light)}
+  .pill.manager{background:rgba(74,222,128,0.13);color:var(--green)}
+  .pill.staff{background:rgba(255,255,255,0.07);color:var(--gray)}
+  .pill.invited{background:rgba(251,191,36,0.13);color:#fbbf24}
+  .msg{font-size:13.5px;margin-top:12px;min-height:18px}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
+  .empty{color:var(--gray);font-size:13.5px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="logo">our<span>view</span>.io</div>
+    <h1>Your team</h1>
+    <p class="lead">Invite managers and staff to your dashboard. They'll get their own login and see the same business.</p>
+
+    <div class="card">
+      <h3>Invite a teammate</h3>
+      <div class="row">
+        <input id="email" type="email" placeholder="teammate@email.com" />
+        <select id="role">
+          <option value="staff">Staff</option>
+          <option value="manager">Manager</option>
+        </select>
+        <button class="btn" id="invite" onclick="invite()">Send invite</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>People with access</h3>
+      <div id="members"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ── CONFIG (same publishable key as login.html) ──
+  const SUPABASE_URL  = "https://gysxqeeccvmxdchvxuia.supabase.co";
+  const SUPABASE_ANON = "sb_publishable_XSDc4hHFWJ9LFj6oSJWwKA_u7pj0Zrm";
+  const API_URL       = "https://ourview-api.vercel.app";
+  // ─────────────────────────────────────────────────
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  const $ = (id)=>document.getElementById(id);
+  let businessId = null, accessToken = null;
+
+  (async function init(){
+    const { data:{ session } } = await sb.auth.getSession();
+    if(!session){ location.href = '/login.html'; return; }
+    accessToken = session.access_token;
+    // RLS lets a member read their own team rows.
+    const { data, error } = await sb.from('business_members')
+      .select('business_id, email, role, status').order('invited_at',{ascending:true});
+    if(error){ $('members').innerHTML = '<div class="empty">Could not load team.</div>'; return; }
+    if(data && data.length){ businessId = data[0].business_id; }
+    render(data || []);
+  })();
+
+  function render(members){
+    if(!members.length){ $('members').innerHTML='<div class="empty">No teammates yet.</div>'; return; }
+    $('members').innerHTML = members.map(m=>{
+      const initial=(m.email||'?')[0].toUpperCase();
+      const roleClass = m.status==='invited' ? 'invited' : m.role;
+      const roleText  = m.status==='invited' ? 'Invited' : m.role;
+      return `<div class="member"><div class="av">${initial}</div>
+        <div><div class="m-email">${m.email}</div>
+        <div class="m-sub">${m.status==='invited'?'Invitation pending':'Active'}</div></div>
+        <span class="pill ${roleClass}">${roleText}</span></div>`;
+    }).join('');
+  }
+  function say(t,k){ const m=$('msg'); m.textContent=t; m.className='msg '+(k||''); }
+
+  async function invite(){
+    const email=$('email').value.trim(), role=$('role').value;
+    if(!email) return say('Enter an email address.','err');
+    if(!businessId) return say('No business found on your account yet.','err');
+    $('invite').disabled=true; say('Sending…','');
+    try{
+      const res = await fetch(`${API_URL}/api/invite`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},
+        body:JSON.stringify({ businessId, email, role })
+      });
+      const out = await res.json();
+      if(!res.ok) throw new Error(out.error||'Could not invite');
+      say('Invite sent to '+email+'.','ok'); $('email').value='';
+      const { data } = await sb.from('business_members').select('business_id, email, role, status').order('invited_at',{ascending:true});
+      render(data||[]);
+    }catch(e){ say(e.message,'err'); }
+    finally{ $('invite').disabled=false; }
+  }
+</script>
+</body>
+</html>

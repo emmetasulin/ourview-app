@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ourview.io — Welcome! Let's get you set up.</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --card: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.08);
+      --purple: #6C63FF; --purple-light: #a78bfa; --purple-dim: rgba(108,99,255,0.12);
+      --purple-border: rgba(108,99,255,0.35); --white: #fff; --gray: #888; --green: #4ade80;
+    }
+    body { background: var(--bg); color: var(--white); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; padding: 40px 16px; }
+
+    .wrap { max-width: 600px; margin: 0 auto; }
+    .logo { font-size: 20px; font-weight: 800; margin-bottom: 40px; }
+    .logo span { color: var(--purple); }
+
+    /* PROGRESS */
+    .progress-bar { display: flex; gap: 6px; margin-bottom: 40px; }
+    .progress-step { flex: 1; height: 3px; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+    .progress-step.done { background: var(--purple); }
+    .progress-step.active { background: var(--purple-light); }
+
+    /* STEP */
+    .step { display: none; }
+    .step.active { display: block; }
+    .step-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--purple-light); background: var(--purple-dim); border: 1px solid var(--purple-border); padding: 4px 14px; border-radius: 100px; display: inline-block; margin-bottom: 16px; }
+    .step h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .step p { font-size: 15px; color: var(--gray); margin-bottom: 28px; line-height: 1.6; }
+
+    /* FORM */
+    .field { margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #ccc; margin-bottom: 8px; }
+    label span { color: var(--gray); font-weight: 400; }
+    input, textarea, select {
+      width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 16px; color: var(--white); font-size: 15px; outline: none;
+      transition: border-color 0.2s; font-family: inherit;
+    }
+    input::placeholder, textarea::placeholder { color: #444; }
+    input:focus, textarea:focus, select:focus { border-color: var(--purple-border); }
+    textarea { resize: vertical; min-height: 100px; }
+    select option { background: #1a1a2e; }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
+
+    /* HOURS GRID */
+    .hours-grid { display: grid; gap: 10px; }
+    .hours-row { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 12px; }
+    .day-label { font-size: 13px; color: var(--gray); }
+    .hours-inputs { display: flex; align-items: center; gap: 8px; }
+    .hours-inputs input { padding: 8px 12px; font-size: 13px; }
+    .hours-inputs span { color: var(--gray); font-size: 13px; flex-shrink: 0; }
+    .closed-toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray); margin-left: 8px; cursor: pointer; }
+    .closed-toggle input[type="checkbox"] { width: auto; accent-color: var(--purple); }
+
+    /* BUTTONS */
+    .btn-row { display: flex; gap: 12px; margin-top: 32px; }
+    .btn-next {
+      flex: 1; background: linear-gradient(135deg, #6C63FF, #8B85FF); color: white;
+      border: none; padding: 14px; border-radius: 100px; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-next:hover { opacity: 0.88; }
+    .btn-back {
+      padding: 14px 20px; border: 1px solid var(--border); border-radius: 100px;
+      color: var(--gray); background: none; font-size: 15px; cursor: pointer; transition: border-color 0.2s;
+    }
+    .btn-back:hover { border-color: rgba(255,255,255,0.2); color: var(--white); }
+
+    /* SUCCESS */
+    .success { text-align: center; padding: 40px 0; }
+    .success-icon { font-size: 56px; margin-bottom: 20px; }
+    .success h2 { font-size: 28px; font-weight: 800; margin-bottom: 12px; }
+    .success p { font-size: 16px; color: var(--gray); line-height: 1.7; max-width: 440px; margin: 0 auto 28px; }
+    .success .next-steps { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; text-align: left; }
+    .next-steps h4 { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: var(--purple-light); }
+    .next-step-item { display: flex; gap: 10px; font-size: 14px; color: var(--gray); margin-bottom: 10px; }
+    .next-step-item::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">our<span>view</span>.io</div>
+
+  <!-- PROGRESS BAR (4 steps) -->
+  <div class="progress-bar">
+    <div class="progress-step active" id="pb-1"></div>
+    <div class="progress-step" id="pb-2"></div>
+    <div class="progress-step" id="pb-3"></div>
+    <div class="progress-step" id="pb-4"></div>
+  </div>
+
+  <!-- STEP 1: Business basics -->
+  <div class="step active" id="step-1">
+    <div class="step-tag">Step 1 of 4</div>
+    <h2>Tell us about your business.</h2>
+    <p>This is what ourview will use to represent you to customers.</p>
+    <div class="field"><label>Business name</label><input id="s1-name" type="text" placeholder="Apex Auto Detailing" /></div>
+    <div class="field-row">
+      <div class="field"><label>Your name</label><input id="s1-owner" type="text" placeholder="Mike" /></div>
+      <div class="field"><label>Your email</label><input id="s1-email" type="email" placeholder="mike@apexdetail.com" /></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Business phone</label><input id="s1-phone" type="tel" placeholder="(555) 400-1234" /></div>
+      <div class="field"><label>Business type</label>
+        <select id="s1-type">
+          <option value="">Select one...</option>
+          <option>Auto Detailing / Auto Shop</option><option>Salon / Barbershop</option>
+          <option>Restaurant / Food Service</option><option>Contractor / Home Services</option>
+          <option>Med Spa / Aesthetics</option><option>Gym / Fitness</option>
+          <option>Real Estate</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Website URL <span>(if you have one)</span></label><input id="s1-website" type="url" placeholder="https://apexdetail.com" /></div>
+    <div class="btn-row"><button class="btn-next" onclick="next(1)">Continue →</button></div>
+  </div>
+
+  <!-- STEP 2: Location & hours -->
+  <div class="step" id="step-2">
+    <div class="step-tag">Step 2 of 4</div>
+    <h2>Location & hours.</h2>
+    <p>The AI will use this to answer "when are you open?" and "where are you located?" questions.</p>
+    <div class="field"><label>Address</label><input id="s2-address" type="text" placeholder="123 Main St, Austin, TX 78701" /></div>
+    <div class="field">
+      <label>Business hours</label>
+      <div class="hours-grid" id="hours-grid"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="back(2)">← Back</button>
+      <button class="btn-next" onclick="next(2)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Services & FAQs -->
+  <div class="step" id="step-3">
+    <div class="step-tag">Step 3 of 4</div>
+    <h2>Your services & FAQs.</h2>
+    <p>The more detail you give here, the better your AI will handle customer questions.</p>
+    <div class="field">
+      <label>Services you offer <span>(list them out, one per line)</span></label>
+      <textarea id="s3-services" placeholder="Full detail — $150&#10;Interior only — $80&#10;Ceramic coating — $400&#10;Paint correction — $250"></textarea>
+    </div>
+    <div class="field">
+      <label>Common questions & answers <span>(what do customers ask most?)</span></label>
+      <textarea id="s3-faqs" placeholder="Do you come to us? Yes, we're mobile and come to your location.&#10;How long does it take? A full detail takes about 3-4 hours.&#10;Do you require a deposit? No, we collect payment on completion."></textarea>
+    </div>
+    <div class="field">
+      <label>Anything else the AI should know? <span>(optional)</span></label>
+      <textarea id="s3-notes" placeholder="We're a family business. We only use eco-friendly products. We've been in business since 2012..."></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="back(3)">← Back</button>
+      <button class="btn-next" onclick="next(3)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Socials & review links -->
+  <div class="step" id="step-4">
+    <div class="step-tag">Step 4 of 4</div>
+    <h2>Almost done.</h2>
+    <p>Add your social accounts and review links so ourview can respond to reviews and DMs.</p>
+    <div class="field"><label>Google Business Profile URL <span>(paste from Google Maps)</span></label><input id="s4-gmb" type="url" placeholder="https://g.page/your-business" /></div>
+    <div class="field"><label>Instagram handle <span>(leave blank if N/A)</span></label><input id="s4-ig" type="text" placeholder="@apexdetail" /></div>
+    <div class="field"><label>TikTok handle <span>(leave blank if N/A)</span></label><input id="s4-tt" type="text" placeholder="@apexdetail" /></div>
+    <div class="field"><label>Yelp profile URL <span>(leave blank if N/A)</span></label><input id="s4-yelp" type="url" placeholder="https://yelp.com/biz/apex-detailing" /></div>
+    <div class="btn-row">
+      <button class="btn-back" onclick="back(4)">← Back</button>
+      <button class="btn-next" onclick="submit()">Submit & Go Live 🚀</button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="step" id="step-success">
+    <div class="success">
+      <div class="success-icon">🎉</div>
+      <h2>You're all set!</h2>
+      <p>We've got everything we need. Your ourview AI will be live within 24 hours. We'll email you when it's ready.</p>
+      <div class="next-steps">
+        <h4>What happens next</h4>
+        <div class="next-step-item">We set up your Twilio number for missed call text-backs</div>
+        <div class="next-step-item">We train your AI on your services, hours, and FAQs</div>
+        <div class="next-step-item">We install the chat widget on your website (if you have one)</div>
+        <div class="next-step-item">We connect your Instagram and Google Business accounts</div>
+        <div class="next-step-item">You get a confirmation email with your dashboard link</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.OURVIEW_API_URL = "https://ourview-api.vercel.app"; // live backend
+  // Build hours grid
+  const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const defaults = { open: ['09:00','09:00','09:00','09:00','09:00','10:00',''], close: ['18:00','18:00','18:00','18:00','18:00','16:00',''] };
+  const grid = document.getElementById('hours-grid');
+  days.forEach((day, i) => {
+    const closed = defaults.open[i] === '';
+    grid.innerHTML += `
+      <div class="hours-row" id="hr-${i}">
+        <div class="day-label">${day.slice(0,3)}</div>
+        <div class="hours-inputs">
+          <input type="time" id="open-${i}" value="${defaults.open[i]}" ${closed?'disabled':''} />
+          <span>to</span>
+          <input type="time" id="close-${i}" value="${defaults.close[i]}" ${closed?'disabled':''} />
+          <label class="closed-toggle"><input type="checkbox" id="closed-${i}" ${closed?'checked':''} onchange="toggleClosed(${i})" /> Closed</label>
+        </div>
+      </div>`;
+  });
+
+  function toggleClosed(i) {
+    const closed = document.getElementById(`closed-${i}`).checked;
+    document.getElementById(`open-${i}`).disabled = closed;
+    document.getElementById(`close-${i}`).disabled = closed;
+  }
+
+  let currentStep = 1;
+  const totalSteps = 4;
+
+  function updateProgress(step) {
+    for (let i = 1; i <= totalSteps; i++) {
+      const el = document.getElementById(`pb-${i}`);
+      el.className = 'progress-step' + (i < step ? ' done' : i === step ? ' active' : '');
+    }
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(n === 'success' ? 'step-success' : `step-${n}`).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function next(from) {
+    currentStep = from + 1;
+    updateProgress(currentStep);
+    showStep(currentStep);
+  }
+
+  function back(from) {
+    currentStep = from - 1;
+    updateProgress(currentStep);
+    showStep(currentStep);
+  }
+
+  async function submit() {
+    // Collect all form data
+    const hours = days.map((day, i) => {
+      const closed = document.getElementById(`closed-${i}`).checked;
+      return closed ? `${day}: Closed` : `${day}: ${document.getElementById(`open-${i}`).value} – ${document.getElementById(`close-${i}`).value}`;
+    }).join('\n');
+
+    const payload = {
+      name:      document.getElementById('s1-name').value,
+      owner:     document.getElementById('s1-owner').value,
+      email:     document.getElementById('s1-email').value,
+      phone:     document.getElementById('s1-phone').value,
+      type:      document.getElementById('s1-type').value,
+      website:   document.getElementById('s1-website').value,
+      address:   document.getElementById('s2-address').value,
+      hours,
+      services:  document.getElementById('s3-services').value,
+      faqs:      document.getElementById('s3-faqs').value,
+      notes:     document.getElementById('s3-notes').value,
+      gmb:       document.getElementById('s4-gmb').value,
+      instagram: document.getElementById('s4-ig').value,
+      tiktok:    document.getElementById('s4-tt').value,
+      yelp:      document.getElementById('s4-yelp').value,
+      submitted_at: new Date().toISOString(),
+    };
+
+    // POST to backend
+    const API_URL = window.OURVIEW_API_URL || '';
+    if (API_URL) {
+      try {
+        await fetch(`${API_URL}/api/onboarding`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (e) { console.error(e); }
+    }
+
+    showStep('success');
+  }
+</script>
+</body>
+</html>
