@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ourview.io — Dashboard</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0a0a;--card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.02);--border:rgba(255,255,255,0.08);
+        --purple:#6C63FF;--purple2:#8B85FF;--purple-light:#a78bfa;--white:#fff;--gray:#888;--gray2:#aaa;--green:#4ade80;--yellow:#fbbf24;--red:#f87171}
+  body{background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);
+          position:sticky;top:0;background:rgba(10,10,10,0.85);backdrop-filter:blur(12px);z-index:20}
+  .logo{font-size:18px;font-weight:800}.logo span{color:var(--purple)}
+  .topbar-r{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--gray2)}
+  .signout{color:var(--gray);cursor:pointer;font-size:13px;text-decoration:none}
+  .signout:hover{color:var(--white)}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 24px 60px}
+  .hi{font-size:26px;font-weight:800;letter-spacing:-0.5px}
+  .hi-sub{color:var(--gray);font-size:14px;margin-top:4px;margin-bottom:26px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+  .stat .lbl{font-size:12px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .stat .val{font-size:34px;font-weight:800;letter-spacing:-1.5px;margin-top:10px}
+  .stat .val.y{font-size:26px;color:var(--yellow)}
+  .two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+  @media(max-width:760px){.two{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .ph{padding:15px 18px;border-bottom:1px solid var(--border);font-size:14px;font-weight:700}
+  .item{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--border)}
+  .item:last-child{border-bottom:none}
+  .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+  .ic.call{background:#0b2018;color:var(--green)} .ic.chat{background:#110f28;color:var(--purple)} .ic.dm{background:#1e1508;color:var(--yellow)}
+  .it-main{flex:1;min-width:0}
+  .it-n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it-m{font-size:12px;color:var(--gray);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it-t{font-size:11px;color:#666;flex-shrink:0}
+  .ms{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--border)}
+  .ms:last-child{border-bottom:none}
+  .ms-n{font-size:13px;color:var(--gray2)} .ms-v{font-size:20px;font-weight:800}
+  .empty{padding:26px 18px;text-align:center;color:var(--gray);font-size:13px}
+  .demo-tag{display:inline-block;font-size:11px;font-weight:700;color:var(--yellow);background:rgba(251,191,36,0.12);
+            border:1px solid rgba(251,191,36,0.3);padding:3px 10px;border-radius:20px;margin-left:10px;vertical-align:middle}
+  .loading{text-align:center;padding:80px;color:var(--gray)}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">our<span>view</span>.io</div>
+    <div class="topbar-r"><span id="biz-pill"></span><a class="signout" onclick="signOut()">Sign out</a></div>
+  </div>
+  <div class="wrap" id="root"><div class="loading">Loading your dashboard…</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL  = "https://gysxqeeccvmxdchvxuia.supabase.co";
+  const SUPABASE_ANON = "sb_publishable_XSDc4hHFWJ9LFj6oSJWwKA_u7pj0Zrm";
+  const API_URL       = "https://ourview-api.vercel.app";
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  const $ = (id)=>document.getElementById(id);
+
+  async function signOut(){ await sb.auth.signOut(); location.href='/login.html'; }
+
+  (async function init(){
+    const { data:{ session } } = await sb.auth.getSession();
+    if(!session){ location.href = '/login.html'; return; }
+
+    // Which business does this user belong to? (RLS only returns theirs)
+    const { data: members } = await sb.from('business_members').select('business_id, role').limit(1);
+    if(!members || !members.length){ location.href = '/onboarding.html'; return; } // no business yet → onboard
+    const businessId = members[0].business_id;
+
+    // Pull their dashboard data from the backend
+    let d;
+    try{
+      const res = await fetch(`${API_URL}/api/dashboard?id=${businessId}`);
+      d = await res.json();
+    }catch(e){ $('root').innerHTML = '<div class="empty">Couldn\'t load your data right now.</div>'; return; }
+
+    render(d);
+  })();
+
+  function esc(s){ return (s==null?'':String(s)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+  function render(d){
+    const biz = d.business || {};
+    $('biz-pill').textContent = biz.name ? esc(biz.name) : '';
+    const s = d.stats || {};
+    const icClass = {call:'call', website_chat:'chat', chat:'chat', dm:'dm'};
+    const icEmoji = {call:'📞', website_chat:'💬', chat:'💬', dm:'📸'};
+
+    const inbox = (d.leadInbox||[]).map(l=>`
+      <div class="item"><div class="ic ${icClass[l.source]||'chat'}">${icEmoji[l.source]||'💬'}</div>
+      <div class="it-main"><div class="it-n">${esc(l.name||'New lead')}</div><div class="it-m">${esc(l.message||'')}</div></div>
+      <div class="it-t">${esc(l.when||'')}</div></div>`).join('') || '<div class="empty">No leads yet — they\'ll appear here as they come in.</div>';
+
+    $('root').innerHTML = `
+      <div class="hi">Welcome${biz.name?`, ${esc(biz.name)}`:''} 👋 ${d.demo?'<span class="demo-tag">sample data</span>':''}</div>
+      <div class="hi-sub">${d.demo ? 'This is example data — real numbers appear once your channels are connected and start working.' : 'Here\'s how your business is doing.'}</div>
+
+      <div class="grid">
+        <div class="stat"><div class="lbl">Leads Captured</div><div class="val">${s.leadsCaptured ?? 0}</div></div>
+        <div class="stat"><div class="lbl">Calls Recovered</div><div class="val">${s.callsRecovered ?? 0}</div></div>
+        <div class="stat"><div class="lbl">New Reviews</div><div class="val">${s.newReviews ?? 0}</div></div>
+        <div class="stat"><div class="lbl">Rating</div><div class="val y">${s.rating ? s.rating+'★' : '—'}</div></div>
+      </div>
+
+      <div class="two">
+        <div class="panel"><div class="ph">Lead inbox</div>${inbox}</div>
+        <div class="panel"><div class="ph">This month</div>
+          <div class="ms"><div class="ms-n">Leads captured</div><div class="ms-v">${s.leadsCaptured ?? 0}</div></div>
+          <div class="ms"><div class="ms-n">Calls recovered</div><div class="ms-v">${s.callsRecovered ?? 0}</div></div>
+          <div class="ms"><div class="ms-n">Reviews responded</div><div class="ms-v">${s.newReviews ?? 0}</div></div>
+        </div>
+      </div>`;
+  }
+</script>
+</body>
+</html>

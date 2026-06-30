@@ -192,8 +192,21 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   window.OURVIEW_API_URL = "https://ourview-api.vercel.app"; // live backend
+  // ── Auth: onboarding happens after sign-in, so we can mark this person the owner ──
+  const SUPABASE_URL  = "https://gysxqeeccvmxdchvxuia.supabase.co";
+  const SUPABASE_ANON = "sb_publishable_XSDc4hHFWJ9LFj6oSJWwKA_u7pj0Zrm";
+  const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  let _accessToken = null;
+  _sb.auth.getSession().then(({ data }) => {
+    if (!data.session) { location.href = '/login.html'; return; }
+    _accessToken = data.session.access_token;
+    const e = document.getElementById('s1-email');
+    if (e && data.session.user && data.session.user.email) e.value = data.session.user.email;
+  });
+
   // Build hours grid
   const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const defaults = { open: ['09:00','09:00','09:00','09:00','09:00','10:00',''], close: ['18:00','18:00','18:00','18:00','18:00','16:00',''] };
@@ -272,19 +285,19 @@
       submitted_at: new Date().toISOString(),
     };
 
-    // POST to backend
+    // POST to backend WITH the owner's login token, so they get linked as owner.
     const API_URL = window.OURVIEW_API_URL || '';
-    if (API_URL) {
-      try {
-        await fetch(`${API_URL}/api/onboarding`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-      } catch (e) { console.error(e); }
-    }
+    try {
+      await fetch(`${API_URL}/api/onboarding`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (_accessToken || '') },
+        body: JSON.stringify(payload),
+      });
+    } catch (e) { console.error(e); }
 
     showStep('success');
+    // Then take them to their dashboard.
+    setTimeout(() => { location.href = '/dashboard.html'; }, 2500);
   }
 </script>
 </body>
